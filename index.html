@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест по Второму закону Ньютона</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            color: white;
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        .neon-border {
+            box-shadow: 0 0 10px rgba(0, 255, 255, 0.7), 0 0 20px rgba(0, 255, 255, 0.5);
+            border: 1px solid rgba(0, 255, 255, 0.5);
+        }
+        
+        .neon-glow {
+            text-shadow: 0 0 5px rgba(0, 255, 255, 0.7), 0 0 10px rgba(0, 255, 255, 0.5);
+            box-shadow: 0 0 5px rgba(0, 255, 255, 0.7), 0 0 10px rgba(0, 255, 255, 0.5);
+        }
+        
+        .neon-button {
+            transition: all 0.3s ease;
+        }
+        
+        .neon-button:hover {
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.8), 0 0 30px rgba(0, 255, 255, 0.6);
+        }
+        
+        .selected {
+            background-color: rgba(0, 255, 255, 0.2) !important;
+            border: 2px solid rgba(0, 255, 255, 0.8) !important;
+            box-shadow: 0 0 15px rgba(0, 255, 255, 0.8) !important;
+        }
+        
+        .timer-bar {
+            height: 4px;
+            background: linear-gradient(to right, #00ffff, #0099ff);
+            transition: width 0.1s linear;
+        }
+        
+        .hidden {
+            display: none !important;
+        }
+        
+        .question-container {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-card {
+            animation: popIn 0.8s ease-out;
+        }
+        
+        @keyframes popIn {
+            0% { transform: scale(0.8); opacity: 0; }
+            70% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .pulse {
+            animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(0, 255, 255, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(0, 255, 255, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(0, 255, 255, 0); }
+        }
+    </style>
+</head>
+<body class="antialiased">
+    <!-- Начальный экран -->
+    <div id="startScreen" class="flex flex-col items-center justify-center min-h-screen p-6">
+        <div class="bg-gray-800 rounded-xl p-8 w-full max-w-md shadow-2xl neon-border">
+            <h1 class="text-3xl font-bold mb-6 text-center neon-glow">Тест по физике</h1>
+            <p class="text-sm text-gray-400 mb-6 text-center">Учитель: Кунгозин Даулет Багдашұлы</p>
+            
+            <div class="mb-4">
+                <label for="studentName" class="block text-sm font-medium mb-2">ФИ учащегося</label>
+                <input type="text" id="studentName" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500" placeholder="Введите ФИО" required>
+            </div>
+            
+            <div class="mb-4">
+                <label for="studentClass" class="block text-sm font-medium mb-2">Класс</label>
+                <select id="studentClass" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                    <option value="">Выберите класс</option>
+                    <option value="9Б">9Б</option>
+                    <option value="9Е">9Е</option>
+                    <option value="9Ж">9Ж</option>
+                    <option value="9З">9З</option>
+                    <option value="9И">9И</option>
+                </select>
+            </div>
+            
+            <div class="mb-6">
+                <label for="testVariant" class="block text-sm font-medium mb-2">Вариант</label>
+                <select id="testVariant" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                    <option value="">Выберите вариант</option>
+                    <option value="1">Вариант 1</option>
+                    <option value="2">Вариант 2</option>
+                </select>
+            </div>
+            
+            <button id="startTestBtn" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-medium py-3 px-4 rounded-lg transition-colors duration-300 neon-button pulse">
+                Начать тест
+            </button>
+            
+            <div class="mt-6 text-xs text-gray-400">
+                <strong>Дисклеймер:</strong> При сворачивании вкладки или браузера тест автоматически завершится и будет засчитан как попытка. На каждый вопрос отводится 1,5 минуты.
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран теста -->
+    <div id="testScreen" class="hidden">
+        <div class="container mx-auto p-6">
+            <div class="flex justify-between items-center mb-6">
+                <div class="text-lg font-semibold">Тест по Второму закону Ньютона</div>
+                <div id="progressIndicator" class="text-sm">Вопрос <span id="currentQuestion">1</span> из 10</div>
+            </div>
+            
+            <div id="timerContainer" class="mb-4">
+                <div class="flex justify-between text-sm mb-1">
+                    <span>Время на вопрос:</span>
+                    <span id="timeLeft">90</span> сек
+                </div>
+                <div class="timer-bar" id="timerBar"></div>
+            </div>
+            
+            <div id="questionContainer" class="bg-gray-800 rounded-xl p-6 mb-6 question-container">
+                <div id="questionText" class="text-xl mb-4"></div>
+                <div id="optionsContainer" class="space-y-3"></div>
+                <div id="numericInputContainer" class="hidden mt-4">
+                    <input type="number" id="numericAnswer" class="w-full bg-gray-700 border border-gray-600 rounded px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500" placeholder="Введите ответ числом">
+                </div>
+            </div>
+            
+            <div class="flex justify-end">
+                <button id="nextButton" class="bg-cyan-600 hover:bg-cyan-700 text-white font-medium py-3 px-6 rounded-lg transition-colors duration-300 neon-button disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    Далее →
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Экран результатов -->
+    <div id="resultsScreen" class="hidden">
+        <div class="flex flex-col items-center justify-center min-h-screen p-6">
+            <div class="bg-gray-800 rounded-xl p-8 w-full max-w-md shadow-2xl neon-border result-card">
+                <h1 class="text-3xl font-bold mb-6 text-center neon-glow">Результаты теста</h1>
+                
+                <div class="mb-4">
+                    <p class="text-sm text-gray-400">ФИ учащегося:</p>
+                    <p id="resultStudentName" class="text-xl font-semibold"></p>
+                </div>
+                
+                <div class="mb-4">
+                    <p class="text-sm text-gray-400">Класс:</p>
+                    <p id="resultStudentClass" class="text-xl font-semibold"></p>
+                </div>
+                
+                <div class="mb-4">
+                    <p class="text-sm text-gray-400">Вариант:</p>
+                    <p id="resultVariant" class="text-xl font-semibold"></p>
+                </div>
+                
+                <div class="mb-4">
+                    <p class="text-sm text-gray-400">Баллы:</p>
+                    <p id="resultScore" class="text-2xl font-bold text-cyan-400"></p>
+                </div>
+                
+                <div class="mb-6">
+                    <p class="text-sm text-gray-400">Попытка:</p>
+                    <p id="resultAttempt" class="text-xl font-semibold"></p>
+                </div>
+                
+                <button id="restartTestBtn" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-medium py-3 px-4 rounded-lg transition-colors duration-300 neon-button">
+                    Пройти тест снова
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentQuestionIndex = 0;
+        let selectedAnswers = [];
+        let timerInterval;
+        let timeLeft = 90;
+        let studentData = {};
+        let testVariant = '';
+        let attemptCount = 1;
+
+        const questions = {
+            1: [
+                {
+                    question: "Как формулируется второй закон Ньютона?",
+                    options: [
+                        "Сила равна произведению массы на ускорение",
+                        "Ускорение прямо пропорционально силе и обратно пропорционально массе",
+                        "Сумма всех сил, действующих на тело, равна нулю",
+                        "Сила действия равна силе противодействия"
+                    ],
+                    correct: 1,
+                    type: "multiple"
+                },
+                {
+                    question: "В каких системах отсчета выполняется второй закон Ньютона?",
+                    options: [
+                        "В любых системах отсчета",
+                        "Только в инерциальных системах отсчета",
+                        "Только в неинерциальных системах отсчета",
+                        "В системах отсчета, движущихся с ускорением"
+                    ],
+                    correct: 1,
+                    type: "multiple"
+                },
+                {
+                    question: "Что такое равнодействующая сила?",
+                    options: [
+                        "Сумма всех сил, действующих на тело",
+                        "Самая большая сила, действующая на тело",
+                        "Сила, компенсирующая все другие силы",
+                        "Сила, направленная вниз"
+                    ],
+                    correct: 0,
+                    type: "multiple"
+                },
+                {
+                    question: "Как изменится ускорение тела, если массу увеличить в 2 раза при постоянной силе?",
+                    options: [
+                        "Увеличится в 2 раза",
+                        "Уменьшится в 2 раза",
+                        "Не изменится",
+                        "Увеличится в 4 раза"
+                    ],
+                    correct: 1,
+                    type: "multiple"
+                },
+                {
+                    question: "Если на тело массой 5 кг действует сила 10 Н, чему равно ускорение тела?",
+                    type: "numeric",
+                    answer: 2
+                },
+                {
+                    question: "Тело массой 2 кг движется с ускорением 3 м/с². Чему равна равнодействующая сила, действующая на тело?",
+                    type: "numeric",
+                    answer: 6
+                },
+                {
+                    question: "Что происходит с бруском на наклонной плоскости, когда силы скомпенсированы?",
+                    options: [
+                        "Брусок движется с ускорением",
+                        "Брусок падает вниз",
+                        "Брусок движется равномерно или находится в покое",
+                        "Брусок начинает вращаться"
+                    ],
+                    correct: 2,
+                    type: "multiple"
+                },
+                {
+                    question: "Каково направление ускорения относительно равнодействующей силы?",
+                    options: [
+                        "Противоположно",
+                        "Под углом 90°",
+                        "Совпадает",
+                        "Не имеет определенного направления"
+                    ],
+                    correct: 2,
+                    type: "multiple"
+                },
+                {
+                    question: "Тело массой 4 кг движется под действием силы 12 Н. Чему равно его ускорение?",
+                    type: "numeric",
+                    answer: 3
+                },
+                {
+                    question: "Тело прошло 25 м за 5 с, начав движение из состояния покоя. Чему равно его ускорение?",
+                    type: "numeric",
+                    answer: 2
+                }
+            ],
+            2: [
+                {
+                    question: "Какой математический вид имеет второй закон Ньютона?",
+                    options: [
+                        "F = m·a",
+                        "a = m·F",
+                        "F = m / a",
+                        "a = m / F"
+                    ],
+                    correct: 0,
+                    type: "multiple"
+                },
+                {
+                    question: "Что обозначает Fᵣ в формуле второго закона Ньютона?",
+                    options: [
+                        "Сила трения",
+                        "Равнодействующая всех сил",
+                        "Сила тяжести",
+                        "Нормальная сила"
+                    ],
+                    correct: 1,
+                    type: "multiple"
+                },
+                {
+                    question: "Почему нельзя утверждать, что масса тела зависит от его ускорения и приложенной к нему силы?",
+                    options: [
+                        "Потому что масса — это скалярная величина",
+                        "Потому что масса — это мера инертности и не зависит от внешних условий",
+                        "Потому что масса всегда постоянна",
+                        "Потому что ускорение не влияет на массу"
+                    ],
+                    correct: 1,
+                    type: "multiple"
+                },
+                {
+                    question: "Какова связь между ускорением и массой при постоянной силе?",
+                    options: [
+                        "Прямая пропорциональность",
+                        "Обратная пропорциональность",
+                        "Нет связи",
+                        "Квадратичная зависимость"
+                    ],
+                    correct: 1,
+                    type: "multiple"
+                },
+                {
+                    question: "Если тело движется с ускорением 4 м/с² под действием силы 12 Н, чему равна его масса?",
+                    type: "numeric",
+                    answer: 3
+                },
+                {
+                    question: "Тело прошло путь 18 м за 3 с, начав движение из состояния покоя. Чему равно его ускорение?",
+                    type: "numeric",
+                    answer: 4
+                },
+                {
+                    question: "Каково направление ускорения относительно равнодействующей силы?",
+                    options: [
+                        "Противоположно",
+                        "Под углом 90°",
+                        "Совпадает",
+                        "Не имеет определенного направления"
+                    ],
+                    correct: 2,
+                    type: "multiple"
+                },
+                {
+                    question: "Что происходит с телом, если сумма всех сил, действующих на него, равна нулю?",
+                    options: [
+                        "Тело движется с ускорением",
+                        "Тело покоится или движется равномерно и прямолинейно",
+                        "Тело начинает вращаться",
+                        "Тело падает"
+                    ],
+                    correct: 1,
+                    type: "multiple"
+                },
+                {
+                    question: "На тело массой 6 кг действует сила 18 Н. Чему равно ускорение тела?",
+                    type: "numeric",
+                    answer: 3
+                },
+                {
+                    question: "Тело, двигаясь из состояния покоя, за 4 с прошло 32 м. Чему равно его ускорение?",
+                    type: "numeric",
+                    answer: 4
+                }
+            ]
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('startTestBtn').addEventListener('click', startTest);
+            document.getElementById('nextButton').addEventListener('click', nextQuestion);
+            document.getElementById('restartTestBtn').addEventListener('click', restartTest);
+            document.addEventListener('visibilitychange', () => { if (document.hidden) endTestEarly(); });
+            window.addEventListener('blur', endTestEarly);
+        });
+
+        function startTest() {
+            const studentName = document.getElementById('studentName').value.trim();
+            const studentClass = document.getElementById('studentClass').value;
+            testVariant = document.getElementById('testVariant').value;
+            if (!studentName || !studentClass || !testVariant) {
+                alert("Пожалуйста, заполните все поля!");
+                return;
+            }
+            studentData = { name: studentName, class: studentClass, variant: testVariant };
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('testScreen').classList.remove('hidden');
+            currentQuestionIndex = 0;
+            selectedAnswers = [];
+            timeLeft = 90;
+            loadQuestion(currentQuestionIndex);
+            startTimer();
+        }
+
+        function loadQuestion(index) {
+            const q = questions[testVariant][index];
+            const qt = document.getElementById('questionText');
+            const oc = document.getElementById('optionsContainer');
+            const nic = document.getElementById('numericInputContainer');
+            const nb = document.getElementById('nextButton');
+            
+            oc.innerHTML = '';
+            nic.classList.add('hidden');
+            nb.disabled = true;
+            nb.classList.remove('neon-glow');
+            
+            qt.textContent = q.question;
+            
+            if (q.type === "multiple") {
+                q.options.forEach((opt, i) => {
+                    const div = document.createElement('div');
+                    div.className = 'p-3 bg-gray-700 rounded cursor-pointer hover:bg-gray-600 transition-colors';
+                    div.textContent = opt;
+                    div.dataset.index = i;
+                    div.addEventListener('click', function() {
+                        document.querySelectorAll('#optionsContainer div').forEach(el => el.classList.remove('selected'));
+                        this.classList.add('selected');
+                        nb.disabled = false;
+                        nb.classList.add('neon-glow');
+                    });
+                    oc.appendChild(div);
+                });
+            } else {
+                nic.classList.remove('hidden');
+                document.getElementById('numericAnswer').value = '';
+                const input = document.getElementById('numericAnswer');
+                const handler = () => {
+                    if (input.value !== '') {
+                        nb.disabled = false;
+                        nb.classList.add('neon-glow');
+                    } else {
+                        nb.disabled = true;
+                        nb.classList.remove('neon-glow');
+                    }
+                };
+                input.addEventListener('input', handler);
+            }
+            document.getElementById('currentQuestion').textContent = index + 1;
+        }
+
+        function nextQuestion() {
+            const q = questions[testVariant][currentQuestionIndex];
+            let ans = null;
+            if (q.type === "multiple") {
+                const sel = document.querySelector('#optionsContainer .selected');
+                if (sel) ans = parseInt(sel.dataset.index);
+            } else {
+                const val = document.getElementById('numericAnswer').value;
+                if (val !== '') ans = parseFloat(val);
+            }
+            selectedAnswers[currentQuestionIndex] = ans;
+            clearInterval(timerInterval);
+            currentQuestionIndex++;
+            if (currentQuestionIndex < 10) {
+                loadQuestion(currentQuestionIndex);
+                timeLeft = 90;
+                startTimer();
+            } else {
+                endTest();
+            }
+        }
+
+        function startTimer() {
+            document.getElementById('timeLeft').textContent = timeLeft;
+            document.getElementById('timerBar').style.width = '100%';
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timeLeft').textContent = timeLeft;
+                document.getElementById('timerBar').style.width = (timeLeft / 90 * 100) + '%';
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    nextQuestion();
+                }
+            }, 1000);
+        }
+
+        function endTest() {
+            clearInterval(timerInterval);
+            let score = 0;
+            for (let i = 0; i < 10; i++) {
+                const q = questions[testVariant][i];
+                const ua = selectedAnswers[i];
+                if (q.type === "multiple" && ua !== null && ua === q.correct) score++;
+                else if (q.type === "numeric" && ua !== null && Math.abs(ua - q.answer) < 0.01) score++;
+            }
+            document.getElementById('testScreen').classList.add('hidden');
+            document.getElementById('resultsScreen').classList.remove('hidden');
+            document.getElementById('resultStudentName').textContent = studentData.name;
+            document.getElementById('resultStudentClass').textContent = studentData.class;
+            document.getElementById('resultVariant').textContent = studentData.variant;
+            document.getElementById('resultScore').textContent = `${score}/10`;
+            document.getElementById('resultAttempt').textContent = `Попытка ${attemptCount}`;
+        }
+
+        function endTestEarly() {
+            if (!document.getElementById('testScreen').classList.contains('hidden')) {
+                clearInterval(timerInterval);
+                alert("Тест был завершен досрочно из-за сворачивания вкладки/браузера. Это засчитывается как попытка.");
+                endTest();
+            }
+        }
+
+        function restartTest() {
+            attemptCount++;
+            document.getElementById('resultsScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+            document.getElementById('studentName').value = '';
+            document.getElementById('studentClass').value = '';
+            document.getElementById('testVariant').value = '';
+        }
+    </script>
+</body>
+</html>
